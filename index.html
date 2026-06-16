@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>싱글벙글 사과밭 - 10 만들기 게임</title>
+    <!-- Tailwind CSS (스타일링) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Animate.css (애니메이션 효과) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <!-- Canvas Confetti (축하 효과) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- 구글 귀여운 폰트 -->
+    <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Gaegu', cursive;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        /* 사과 튕김 효과 및 입체감 */
+        .apple-btn {
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .apple-btn:active {
+            transform: scale(0.85);
+        }
+        /* 이쁜 격자 선 및 배경 흐림 */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-green-50 via-emerald-100 to-green-200 min-h-screen flex flex-col items-center justify-center p-2 md:p-4 overflow-x-hidden relative">
+
+    <!-- 배경 나무 데코레이션 (SVG) -->
+    <div class="absolute top-0 left-0 w-32 h-32 md:w-48 md:h-48 opacity-10 pointer-events-none">
+        <svg viewBox="0 0 100 100" fill="currentColor" class="text-emerald-800"><path d="M50 10 L80 60 L60 60 L70 90 L30 90 L40 60 L20 60 Z"/></svg>
+    </div>
+    <div class="absolute bottom-4 right-4 w-32 h-32 md:w-48 md:h-48 opacity-10 pointer-events-none">
+        <svg viewBox="0 0 100 100" fill="currentColor" class="text-emerald-800"><path d="M50 15 L75 55 L60 55 L65 85 L35 85 L40 55 L25 55 Z"/></svg>
+    </div>
+
+    <!-- 메인 게임 카드 콘테이너 -->
+    <div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border-4 border-emerald-400 p-4 md:p-6 flex flex-col relative overflow-hidden z-10 my-2">
+        
+        <!-- ==================== [1] 시작 화면 ==================== -->
+        <div id="screen-start" class="flex flex-col items-center text-center space-y-6 py-6 animate__animated animate__fadeIn">
+            <div class="animate__animated animate__bounceIn">
+                <!-- 큰 움직이는 사과 아이콘 -->
+                <div class="text-8xl filter drop-shadow-md animate-bounce inline-block">🍎</div>
+                <h1 class="text-4xl md:text-6xl font-bold text-red-500 tracking-wider drop-shadow-sm">
+                    싱글벙글 사과밭
+                </h1>
+                <p class="text-2xl md:text-3xl text-emerald-800 mt-2 font-bold">
+                    더해서 <span class="text-red-600 underline font-extrabold">10</span>이 되는 단짝 사과들을 수확해요!
+                </p>
+            </div>
+
+            <!-- 플레이 설명서 -->
+            <div class="w-full max-w-xl bg-green-50 p-5 rounded-2xl border-2 border-emerald-200 text-left space-y-3 text-lg md:text-xl text-stone-700 shadow-inner">
+                <p class="font-bold text-center text-emerald-700 text-xl md:text-2xl mb-2">🍎 농장 규칙 안내</p>
+                <p>1️⃣ 사과밭에는 <strong>1부터 9까지의 숫자</strong>가 적힌 사과 100개가 자라나요.</p>
+                <p>2️⃣ 사과 하나를 누르고, <strong>더해서 10이 되는 다른 사과</strong>를 바로 찾아 누르세요!</p>
+                <p>3️⃣ 짝꿍이 맞으면 사과가 바구니로 수확되고 <strong>+10점</strong>을 얻어요!</p>
+                <p>4️⃣ 잘못된 짝꿍을 누르면 새빨간 경고 팝업이 뜨니 조심하세요! 다시 같은 사과를 누르면 선택이 취소돼요.</p>
+            </div>
+
+            <!-- 모드 선택 -->
+            <div class="w-full max-w-md grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button onclick="startGame('practice')" class="apple-btn bg-emerald-400 hover:bg-emerald-500 text-white font-bold text-2xl py-4 rounded-2xl shadow-md border-b-4 border-emerald-600 flex flex-col items-center justify-center space-y-1">
+                    <span>🌳 힐링 농부 모드</span>
+                    <span class="text-sm font-normal opacity-90">느긋하게 사과 100개 다 캐기</span>
+                </button>
+                <button onclick="startGame('challenge')" class="apple-btn bg-rose-400 hover:bg-rose-500 text-white font-bold text-2xl py-4 rounded-2xl shadow-md border-b-4 border-rose-600 flex flex-col items-center justify-center space-y-1">
+                    <span>⏱️ 폭풍 수확 모드</span>
+                    <span class="text-sm font-normal opacity-90">60초 안에 최대한 많이!</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ==================== [2] 게임 플레이 화면 ==================== -->
+        <div id="screen-game" class="hidden flex flex-col space-y-4">
+            
+            <!-- 플레이 제어/상황판 헤더 -->
+            <div class="flex flex-col gap-3 bg-emerald-50 p-3 rounded-2xl border-2 border-emerald-200">
+                <!-- 1층: 컨트롤 버튼들과 타이머 & 점수 정보 (가로 고정 라인) -->
+                <div class="flex items-center justify-between w-full">
+                    <div class="flex items-center space-x-2">
+                        <button onclick="quitGame()" class="apple-btn bg-stone-400 hover:bg-stone-500 text-white font-bold text-lg px-4 py-2 rounded-xl shadow">
+                            🏠 홈으로
+                        </button>
+                        <!-- 사운드 컨트롤러 -->
+                        <button id="btn-sound" onclick="toggleBGM()" class="apple-btn bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold text-lg px-4 py-2 rounded-xl shadow flex items-center space-x-1">
+                            <span id="sound-icon">🎵 BGM ON</span>
+                        </button>
+                    </div>
+
+                    <!-- 시간 및 점수 -->
+                    <div class="flex items-center space-x-3">
+                        <div id="game-timer-container" class="hidden flex items-center bg-red-100 text-red-700 px-3 py-1.5 rounded-xl font-bold text-xl">
+                            <span>⏱️</span>
+                            <span id="game-timer" class="ml-1">60</span>초
+                        </div>
+                        <div class="bg-blue-100 text-blue-700 px-3 py-1.5 rounded-xl font-bold text-xl">
+                            <span>수확 점수:</span>
+                            <span id="game-score" class="ml-1">0</span>점
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2층: 선택 알림 바 (전체 영역을 차지하며 높이를 고정하여 게임판 밀림 원천 차단) -->
+                <div id="selection-status" class="bg-white border-2 border-dashed border-emerald-300 px-4 py-2 rounded-xl text-lg md:text-xl font-bold text-emerald-700 w-full text-center min-h-[58px] flex items-center justify-center animate__animated">
+                    🍎 수확할 첫 번째 사과를 클릭하세요!
+                </div>
+            </div>
+
+            <!-- 10x10 격자판 콘테이너 (반응형 비율 유지) -->
+            <div class="w-full bg-emerald-800 p-2 md:p-4 rounded-3xl border-4 border-amber-500 shadow-inner flex justify-center items-center">
+                <div id="apple-grid" class="grid grid-cols-10 gap-0.5 md:gap-1.5 w-full aspect-square max-w-[650px]">
+                    <!-- Javascript가 100개의 사과 타일을 동적으로 생성 -->
+                </div>
+            </div>
+
+            <!-- 보조 게임 가이드 -->
+            <p class="text-center text-stone-600 text-lg md:text-xl font-semibold">
+                💡 팁: <span class="text-orange-600">선택한 사과</span>와 숫자를 더해 <span class="text-red-600 font-extrabold">10</span>이 되는 단짝 사과를 얼른 터치하세요!
+            </p>
+        </div>
+
+        <!-- ==================== [3] 결과 화면 ==================== -->
+        <div id="screen-result" class="hidden flex flex-col items-center text-center space-y-6 py-6 animate__animated animate__zoomIn">
+            <div class="text-8xl">🧺🎉</div>
+            <h1 class="text-4xl md:text-5xl font-bold text-orange-600">풍년이요! 수확 종료</h1>
+            
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-6 w-full max-w-md space-y-4 shadow-md">
+                <p class="text-2xl text-stone-700 font-bold">총 획득한 수확량</p>
+                <p class="text-6xl font-extrabold text-blue-600 animate-pulse"><span id="result-score">0</span>점</p>
+                
+                <div class="border-t border-amber-200 pt-4 text-left space-y-2 text-stone-600 text-xl font-semibold">
+                    <p class="flex justify-between"><span>🍎 완벽히 수확한 사과:</span> <span id="result-correct-count" class="text-emerald-600">0개</span></p>
+                    <p class="flex justify-between"><span>🐛 오답 시도 횟수:</span> <span id="result-wrong-count" class="text-rose-500">0회</span></p>
+                    <p class="flex justify-between"><span>🕒 플레이 시간:</span> <span id="result-time-taken" class="text-stone-700">0초</span></p>
+                </div>
+            </div>
+
+            <!-- 따뜻한 격려 멘트 -->
+            <p id="result-message" class="text-2xl md:text-3xl text-amber-800 font-bold px-2 max-w-lg">
+                정말 대단해요! 최고의 꼬마 농부님이 탄생했군요!
+            </p>
+
+            <div class="w-full max-w-sm grid grid-cols-2 gap-4">
+                <button onclick="showStartScreen()" class="apple-btn bg-stone-400 hover:bg-stone-500 text-white font-bold text-2xl py-3 rounded-2xl shadow border-b-4 border-stone-600">
+                    🏠 처음으로
+                </button>
+                <button onclick="restartGame()" class="apple-btn bg-orange-400 hover:bg-orange-500 text-white font-bold text-2xl py-3 rounded-2xl shadow border-b-4 border-orange-600">
+                    🔄 다시 수확
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ==================== [커스텀 오답 경고 팝업 모달] ==================== -->
+    <div id="modal-wrong" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-red-500 max-w-md w-full p-6 text-center space-y-5 animate__animated animate__bounceIn shadow-2xl relative">
+            <div class="text-6xl animate-bounce">🐛🍎❌</div>
+            <h2 class="text-3xl font-extrabold text-red-600">아이쿠! 다시 도전해봐요!</h2>
+            
+            <p class="text-xl md:text-2xl text-stone-700 font-bold" id="modal-error-text">
+                선택한 사과들의 합이 10이 되지 않아요!
+            </p>
+
+            <div class="bg-red-50 p-4 rounded-xl border border-red-100 flex justify-center items-center space-x-4">
+                <div class="text-center">
+                    <div class="text-xs text-stone-500 font-bold">첫 번째 사과</div>
+                    <div id="wrong-card-1" class="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center text-3xl font-bold text-red-700 mt-1">5</div>
+                </div>
+                <div class="text-2xl font-bold text-stone-400">➕</div>
+                <div class="text-center">
+                    <div class="text-xs text-stone-500 font-bold">두 번째 사과</div>
+                    <div id="wrong-card-2" class="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center text-3xl font-bold text-red-700 mt-1">4</div>
+                </div>
+                <div class="text-2xl font-bold text-stone-400">❓</div>
+            </div>
+
+            <p class="text-lg text-emerald-800 font-bold">
+                💡 10을 만들기 위해 다시 알맞은 짝꿍을 찾아보세요!
+            </p>
+
+            <button onclick="closeWrongModal()" class="apple-btn w-full bg-red-500 hover:bg-red-600 text-white font-bold text-2xl py-3.5 rounded-2xl shadow-md border-b-4 border-red-700">
+                알았어요! 다시 고를게요
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== [커스텀 그만두기 확인 팝업 모달] ==================== -->
+    <div id="modal-confirm-exit" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-4 border-amber-400 max-w-md w-full p-6 text-center space-y-5 animate__animated animate__bounceIn shadow-2xl relative">
+            <div class="text-6xl animate-bounce">🍎❓</div>
+            <h2 class="text-3xl font-extrabold text-amber-600">수확을 그만둘까요?</h2>
+            
+            <p class="text-xl md:text-2xl text-stone-700 font-bold">
+                지금 나가면 수확하고 있던 사과와 점수가 사라져요! 정말로 처음 화면으로 돌아갈까요?
+            </p>
+
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="closeExitModal()" class="apple-btn bg-stone-400 hover:bg-stone-500 text-white font-bold text-xl py-3.5 rounded-2xl shadow border-b-4 border-stone-600">
+                    계속 할래요
+                </button>
+                <button onclick="confirmQuitGame()" class="apple-btn bg-red-500 hover:bg-red-600 text-white font-bold text-xl py-3.5 rounded-2xl shadow border-b-4 border-red-700">
+                    그만둘래요
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 푸터 -->
+    <div class="mt-4 text-emerald-950 text-sm font-semibold tracking-wider text-center z-10 bg-white/40 px-3 py-1 rounded-full">
+        🍎 싱글벙글 사과밭 - 초등 수학 보수 훈련 게임 v2.2
+    </div>
+
+    <!-- ==================== [스크립트 시작] ==================== -->
+    <script>
+        // 전역 게임 변수
+        let gameMode = 'practice'; // 'practice' or 'challenge'
+        let score = 0;
+        let correctCount = 0;
+        let wrongCount = 0;
+        let startTime = 0;
+        let playTimeTaken = 0;
+        let timer = null;
+        let timeLeft = 60;
+        let selectedAppleId = null; // 현재 선택된 사과 타일 ID
+
+        // 10x10 격자 배열 상태
+        // { id: integer, val: 1~9, isCleared: boolean }
+        let gridApples = [];
+
+        // --- Web Audio API 내장 BGM & SFX 신디사이저 ---
+        let audioCtx = null;
+        let bgmInterval = null;
+        let isSoundOn = true;
+        let bgmNotes = [
+            // 밝고 사랑스러운 메인 단선율 루프 (C 메이저 펜타토닉 위주)
+            329.63, 293.66, 261.63, 293.66, 329.63, 329.63, 329.63, 0, // 미레도레미미미 -
+            293.66, 293.66, 293.66, 0, 329.63, 392.00, 392.00, 0,       // 레레레 - 미솔솔 -
+            329.63, 293.66, 261.63, 293.66, 329.63, 329.63, 329.63, 329.63, // 미레도레미미미미
+            293.66, 293.66, 329.63, 293.66, 261.63, 0, 261.63, 0        // 레레미레도 - 도 -
+        ];
+        let bgmIndex = 0;
+
+        // 오디오 컨텍스트 레이지 로딩 함수
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // BGM 루프 제어기
+        function startBGM() {
+            if (!isSoundOn) return;
+            initAudio();
+            if (bgmInterval) clearInterval(bgmInterval);
+
+            // 간단한 8비트 아르페지에이터 비프음 시퀀싱 (130ms 간격)
+            bgmInterval = setInterval(() => {
+                if (!isSoundOn) return;
+                const freq = bgmNotes[bgmIndex % bgmNotes.length];
+                bgmIndex++;
+
+                if (freq > 0) {
+                    try {
+                        const now = audioCtx.currentTime;
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        
+                        // 부드러운 삼각파 사용 (귀에 피로감이 덜함)
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, now);
+                        
+                        // 초소형 엔벨로프 설계
+                        gain.gain.setValueAtTime(0.04, now); // 작고 조화로운 볼륨
+                        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+                        
+                        osc.start(now);
+                        osc.stop(now + 0.18);
+                    } catch (e) {
+                        console.error("BGM 재생 지연 발생", e);
+                    }
+                }
+            }, 180);
+        }
+
+        function stopBGM() {
+            if (bgmInterval) {
+                clearInterval(bgmInterval);
+                bgmInterval = null;
+            }
+        }
+
+        // 오디오 토글
+        function toggleBGM() {
+            isSoundOn = !isSoundOn;
+            const btn = document.getElementById('btn-sound');
+            const icon = document.getElementById('sound-icon');
+            if (isSoundOn) {
+                btn.className = "apple-btn bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold text-lg px-4 py-2 rounded-xl shadow";
+                icon.innerText = "🎵 BGM ON";
+                initAudio();
+                startBGM();
+            } else {
+                btn.className = "apple-btn bg-stone-400 hover:bg-stone-500 text-white font-bold text-lg px-4 py-2 rounded-xl shadow";
+                icon.innerText = "🔇 BGM OFF";
+                stopBGM();
+            }
+        }
+
+        // 사과 수확 성공 효과음
+        function playHarvestSFX() {
+            if (!isSoundOn) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            
+            // 귀여운 '뽀롱!' 소리 (주파수가 위로 상승)
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, now); // C5
+            osc.frequency.exponentialRampToValueAtTime(1046.50, now + 0.15); // C6
+            
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+            
+            osc.start(now);
+            osc.stop(now + 0.25);
+        }
+
+        // 사과 수확 틀렸을 때 팅~ 하는 둔탁한 소리
+        function playErrorSFX() {
+            if (!isSoundOn) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(180, now);
+            osc.frequency.linearRampToValueAtTime(90, now + 0.2);
+            
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+            
+            osc.start(now);
+            osc.stop(now + 0.25);
+        }
+
+        // 사과 선택 시 사각 하는 작은 포커싱 음
+        function playSelectSFX() {
+            if (!isSoundOn) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(659.25, now); // E5
+            gain.gain.setValueAtTime(0.05, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+            osc.start(now);
+            osc.stop(now + 0.1);
+        }
+
+        // ==================== [ 게임 제어 흐름 ] ====================
+
+        // 게임 시작
+        function startGame(mode) {
+            gameMode = mode;
+            score = 0;
+            correctCount = 0;
+            wrongCount = 0;
+            selectedAppleId = null;
+            startTime = Date.now();
+
+            initAudio();
+            if (isSoundOn) startBGM();
+
+            // 상단 타이틀 안내 세팅
+            document.getElementById('game-score').innerText = score;
+            updateSelectionStatus(null);
+
+            // 시간 제한 세팅
+            if (gameMode === 'challenge') {
+                timeLeft = 60;
+                document.getElementById('game-timer').innerText = timeLeft;
+                document.getElementById('game-timer-container').classList.remove('hidden');
+                startChallengeTimer();
+            } else {
+                document.getElementById('game-timer-container').classList.add('hidden');
+            }
+
+            // 사과 100개 초기화
+            generateAppleBoard();
+
+            // 화면 노출 제어
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+        }
+
+        // 10x10 사과밭 격자 생성
+        function generateAppleBoard() {
+            gridApples = [];
+            for (let i = 0; i < 100; i++) {
+                gridApples.push({
+                    id: i,
+                    val: Math.floor(Math.random() * 9) + 1, // 1부터 9까지 랜덤 숫자
+                    isCleared: false
+                });
+            }
+            renderAppleBoard();
+        }
+
+        // 격자 화면에 사과 그리기
+        function renderAppleBoard() {
+            const gridContainer = document.getElementById('apple-grid');
+            gridContainer.innerHTML = '';
+
+            gridApples.forEach((apple) => {
+                const cell = document.createElement('div');
+                cell.className = "relative w-full aspect-square flex items-center justify-center";
+                
+                // 수확(클리어) 상태인 경우 바구니 아이콘이나 빈 상태를 출력
+                if (apple.isCleared) {
+                    cell.innerHTML = `
+                        <div class="w-full h-full flex items-center justify-center opacity-40 text-sm md:text-2xl select-none">
+                            🧺
+                        </div>
+                    `;
+                } else {
+                    // 사과 템플릿 제작 (디자인 요소 추가)
+                    const isSelected = selectedAppleId === apple.id;
+                    const selectionBorder = isSelected 
+                        ? 'border-4 border-yellow-300 scale-105 shadow-yellow-200 shadow-lg ring-4 ring-yellow-400/50' 
+                        : 'border border-amber-600/20 shadow-sm';
+
+                    // 사과 엘리먼트 세팅
+                    cell.innerHTML = `
+                        <button onclick="onAppleClick(${apple.id})" 
+                                class="apple-btn w-full h-full rounded-2xl bg-gradient-to-br from-red-400 via-red-500 to-red-600 flex flex-col items-center justify-center text-white font-extrabold relative transition-all duration-150 ${selectionBorder}">
+                            <!-- 이쁜 나뭇잎 데코 -->
+                            <div class="absolute -top-1 left-1/2 w-1.5 h-2.5 bg-amber-800 -translate-x-1/2 rounded-full"></div>
+                            <div class="absolute -top-1 left-[54%] w-3 h-2 bg-green-500 rounded-full origin-left rotate-12"></div>
+                            
+                            <!-- 중심 숫자 -->
+                            <span class="text-xl md:text-3xl font-extrabold drop-shadow-[0_1.5px_1.5px_rgba(0,0,0,0.6)] z-10 select-none">
+                                ${apple.val}
+                            </span>
+                            
+                            <!-- 잔잔한 반짝임 반사광 디자인 -->
+                            <div class="absolute top-1 right-2 w-1.5 h-1.5 bg-white rounded-full opacity-60"></div>
+                        </button>
+                    `;
+                }
+                gridContainer.appendChild(cell);
+            });
+        }
+
+        // 사과 클릭 이벤트
+        function onAppleClick(id) {
+            const clickedApple = gridApples.find(a => a.id === id);
+            if (!clickedApple || clickedApple.isCleared) return;
+
+            // 1) 첫 번째 클릭인 경우
+            if (selectedAppleId === null) {
+                selectedAppleId = id;
+                playSelectSFX();
+                updateSelectionStatus(clickedApple.val);
+                renderAppleBoard();
+            } 
+            // 2) 이미 동일한 사과를 한 번 더 클릭했을 경우 (선택 해제)
+            else if (selectedAppleId === id) {
+                selectedAppleId = null;
+                playSelectSFX();
+                updateSelectionStatus(null);
+                renderAppleBoard();
+            } 
+            // 3) 서로 다른 두 사과를 차례로 클릭한 경우 (합 연산 판별)
+            else {
+                const firstApple = gridApples.find(a => a.id === selectedAppleId);
+                const secondApple = clickedApple;
+                const totalSum = firstApple.val + secondApple.val;
+
+                if (totalSum === 10) {
+                    // [정답 10 완성!]
+                    firstApple.isCleared = true;
+                    secondApple.isCleared = true;
+                    selectedAppleId = null;
+                    score += 10;
+                    correctCount++;
+                    document.getElementById('game-score').innerText = score;
+                    updateSelectionStatus(null);
+                    
+                    playHarvestSFX();
+                    
+                    // 정답 꽃가루 폭죽 연출 (랜덤 위치)
+                    confetti({
+                        particleCount: 30,
+                        spread: 50,
+                        origin: { y: 0.85 }
+                    });
+
+                    // 도전 모드의 경우 빈 칸에 사과를 계속 채워 무제한 플레이를 가능하게 함
+                    if (gameMode === 'challenge') {
+                        // 수확 완료된 자리에 1.2초 뒤 무작위 사과 다시 젠(Refill)되도록 구성
+                        setTimeout(() => {
+                            firstApple.val = Math.floor(Math.random() * 9) + 1;
+                            firstApple.isCleared = false;
+                            secondApple.val = Math.floor(Math.random() * 9) + 1;
+                            secondApple.isCleared = false;
+                            renderAppleBoard();
+                        }, 1200);
+                    }
+
+                    renderAppleBoard();
+
+                    // 힐링 농부 모드(연습)인 경우 100개 올 클리어 상태인지 점검
+                    if (gameMode === 'practice') {
+                        checkAllCleared();
+                    }
+                } else {
+                    // [오답 처리]
+                    wrongCount++;
+                    playErrorSFX();
+                    
+                    // 선택 취소
+                    selectedAppleId = null;
+                    updateSelectionStatus(null);
+                    renderAppleBoard();
+
+                    // 화려한 커스텀 모달 팝업 가동
+                    openWrongModal(firstApple.val, secondApple.val);
+                }
+            }
+        }
+
+        // 선택 안내 라벨 업데이트
+        function updateSelectionStatus(val) {
+            const statusBox = document.getElementById('selection-status');
+            statusBox.classList.remove('animate__bounceIn', 'animate__pulse');
+            void statusBox.offsetWidth; // 리플로우 유도
+
+            if (val === null) {
+                statusBox.innerText = "🍎 수확할 사과를 터치해보세요!";
+                statusBox.className = "bg-white border-2 border-dashed border-emerald-300 px-4 py-2 rounded-xl text-lg md:text-xl font-bold text-emerald-700 w-full text-center min-h-[58px] flex items-center justify-center animate__animated";
+            } else {
+                statusBox.innerHTML = `🍎 선택된 숫자: <span class="text-2xl text-red-600 font-extrabold underline">${val}</span> ... 합이 <span class="text-2xl text-emerald-600 font-extrabold underline">10</span>이 되는 단짝은?!`;
+                statusBox.className = "bg-red-50 border-2 border-solid border-red-400 px-4 py-2 rounded-xl text-lg md:text-xl font-bold text-red-600 w-full text-center min-h-[58px] flex items-center justify-center animate__animated animate__pulse";
+            }
+        }
+
+        // 모달 제어
+        function openWrongModal(num1, num2) {
+            document.getElementById('wrong-card-1').innerText = num1;
+            document.getElementById('wrong-card-2').innerText = num2;
+            
+            const total = num1 + num2;
+            document.getElementById('modal-error-text').innerHTML = `선택하신 두 사과(${num1}과 ${num2})의 합은 <span class="text-red-600 underline text-3xl font-extrabold">${total}</span>이에요!`;
+            
+            document.getElementById('modal-wrong').classList.remove('hidden');
+        }
+
+        function closeWrongModal() {
+            document.getElementById('modal-wrong').classList.add('hidden');
+        }
+
+        // 100칸 모두 수확했는지 판별 (평화 모드 전용)
+        function checkAllCleared() {
+            const remainingApples = gridApples.filter(a => !a.isCleared);
+            if (remainingApples.length === 0) {
+                setTimeout(() => {
+                    endGame();
+                }, 800);
+            }
+        }
+
+        // 도전 모드 60초 타이머
+        function startChallengeTimer() {
+            if (timer) clearInterval(timer);
+            
+            timer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('game-timer').innerText = timeLeft;
+
+                if (timeLeft <= 5) {
+                    const timerBox = document.getElementById('game-timer-container');
+                    timerBox.classList.add('animate__animated', 'animate__flash');
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        // 게임 수확 마감
+        function endGame() {
+            if (timer) clearInterval(timer);
+            stopBGM();
+
+            // 결과 화면 데이터 산출
+            playTimeTaken = Math.floor((Date.now() - startTime) / 1000);
+
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+
+            document.getElementById('result-score').innerText = score;
+            document.getElementById('result-correct-count').innerText = `${correctCount}쌍 (${correctCount * 2}개)`;
+            document.getElementById('result-wrong-count').innerText = `${wrongCount}회`;
+            document.getElementById('result-time-taken').innerText = `${playTimeTaken}초`;
+
+            // 맞춤 격려 멘트 분기
+            const msgBox = document.getElementById('result-message');
+            if (score >= 120) {
+                msgBox.innerText = "👑 세상에! 전설의 사과 서리 마스터가 등극하셨습니다! 10 보수 박사님!";
+                confetti({ particleCount: 150, spread: 80, origin: { y: 0.6 } });
+            } else if (score >= 60) {
+                msgBox.innerText = "⭐ 멋져요! 탐스런 단짝 사과들을 엄청나게 수확해내셨군요!";
+                confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 } });
+            } else {
+                msgBox.innerText = "👨‍🌾 수고했어요! 천천히 밭을 더 탐험하면서 10 친구를 더 찾아볼까요?";
+            }
+        }
+
+        // 홈으로 이동
+        function showStartScreen() {
+            if (timer) clearInterval(timer);
+            stopBGM();
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-start').classList.remove('hidden');
+        }
+
+        // 다시 하기
+        function restartGame() {
+            startGame(gameMode);
+        }
+
+        // 게임 도중 나가기 시도 시 모달 창 띄우기
+        function quitGame() {
+            // 브라우저 기본 confirm() 대신 안전한 커스텀 확인 팝업 모달 가동
+            document.getElementById('modal-confirm-exit').classList.remove('hidden');
+        }
+
+        // 그만두기 확인 팝업창 닫기
+        function closeExitModal() {
+            document.getElementById('modal-confirm-exit').classList.add('hidden');
+        }
+
+        // 그만두기 최종 확정 및 홈으로 이동
+        function confirmQuitGame() {
+            closeExitModal();
+            showStartScreen();
+        }
+    </script>
+</body>
+</html>
